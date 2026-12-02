@@ -103,7 +103,7 @@ void terminale_uart_rw (unsigned int com){
 	char output_uart = 0x00;
 	while (1){
 		if ((inb(com + 5) & 0x01)){
-			char output_uart = inb(com);
+			output_uart = inb(com);
 			switch (output_uart){
 				case 0x7f:
 					cancellachar();
