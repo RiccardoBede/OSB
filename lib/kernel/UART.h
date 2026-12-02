@@ -100,7 +100,7 @@ void terminale_uart_w (unsigned int com, char *buffer, char bit_fine){
 
 void terminale_uart_rw (unsigned int com){
 	print("\nPer uscire <ESC>\n", VGA_TEXT_GIALLO_NERO);
-
+	char output_uart = 0x00;
 	while (1){
 		if ((inb(com + 5) & 0x01)){
 			char output_uart = inb(com);
@@ -132,8 +132,10 @@ void terminale_uart_rw (unsigned int com){
 				outb(com, 0x1d);
 			}
 			if (input_uart != 0x00){
-				//printchar(input_uart, VGA_TEXT_BIANCO_NERO);
-				outb(com, input_uart);
+				if (output_uart != input_uart){
+					printchar(input_uart, VGA_TEXT_BIANCO_NERO);
+					outb(com, input_uart);
+				}
 			}
 		}
 	}
