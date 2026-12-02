@@ -58,8 +58,6 @@ static unsigned long long int settore_BITMAP = 0;*/
 
 //prototipi
 /*void ripara_fs();
-=======
-void ripara_fs();
 bool disco_inizializzato();
 void crea_bitmap (DISCO_MONTATO);*/
 
