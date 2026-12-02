@@ -6,11 +6,11 @@
 //SIZEOF del settore * 4
 #define SIZEOF_BLOCCO 4
 
-extern unsigned long long int settori_lba32;
+/*extern unsigned long long int settori_lba32;
 extern unsigned long long int settori_lba48_u;
 extern bool lba48_attivo;
 
-static unsigned long long int settore_BITMAP = 0;
+static unsigned long long int settore_BITMAP = 0;*/
 
 /*	VALUTARE di fare firme a 32/64 bit per evitare che nell'inserimento dei file vengano inseriti dei blob che possano
  *	far scattare le funzioni con dei falsi positivi
@@ -57,13 +57,12 @@ static unsigned long long int settore_BITMAP = 0;
 
 
 //prototipi
-<<<<<<< HEAD
-void ripara_fs();
+/*void ripara_fs();
 bool disco_inizializzato();
-void crea_bitmap (DISCO_MONTATO);
+void crea_bitmap (DISCO_MONTATO);*/
 
 //inserire la funzione appena dopo tipo_unita_montata() per passare il DISCO_MONTATO
-void INIT_fs (DISCO_MONTATO tipo_disco){
+/*void INIT_fs (DISCO_MONTATO tipo_disco){
 	print("\nINIT FS", VGA_TEXT_BIANCO_NERO);
 	unsigned long long int cerca_bitmap = 1;
 	unsigned char firma_bitmap[2];
@@ -99,11 +98,11 @@ void INIT_fs (DISCO_MONTATO tipo_disco){
 	}
 	return;
 }
+*/
 
-
-void crea_bitmap(DISCO_MONTATO tipo_disco){
+/*void crea_bitmap(DISCO_MONTATO tipo_disco){
 	unsigned long long int sizeof_blocchi = 0;
-	/*
+	
 	 *Per mettere bit a bit da sinistra a destra dentro ad un char devo fare
 	 *uno shift bit a bit << e la formula è 0x80 che è l'ottavo bit del char 
 	 *e per aggiungere il bit prima quindi quello contiguo più a destra
@@ -123,15 +122,12 @@ void crea_bitmap(DISCO_MONTATO tipo_disco){
 	 *
 	 *quindi o si fa un accesso unico altrimenti ciclata con while oppure
 	 *ciclo di azzeramento bit dell'array e unica scrittura
-	*/
-
-	print("CREAZIONE BITMAP", VGA_TEXT_BIANCO_NERO);
 	
-	(!lba48_attivo) ? sizeof_blocchi = (settori_lba32 / SIZEOF_BLOCCO) : sizeof_blocchi = (settori_lba48_u / SIZEOF_BLOCCO);
 
-	settore_BITMAP = 1;
-	scrivi_settore(tipo_disco, settore_BITMAP, , SETTORE_BITMAP);
-}
-=======
+	//print("CREAZIONE BITMAP", VGA_TEXT_BIANCO_NERO);
+	
+	//(!lba48_attivo) ? sizeof_blocchi = (settori_lba32 / SIZEOF_BLOCCO) : sizeof_blocchi = (settori_lba48_u / SIZEOF_BLOCCO);
 
->>>>>>> 200a935b99e81dcd963d2839a9adfa6f0a6b5211
+	//settore_BITMAP = 1;
+	//scrivi_settore(tipo_disco, settore_BITMAP, , SETTORE_BITMAP);
+}*/

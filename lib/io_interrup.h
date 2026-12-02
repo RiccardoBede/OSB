@@ -57,7 +57,7 @@ MappaTastiera tastiera[] = {
 
 	return 0x00;
 }*/
-static bool shift = false, alt = false;
+static bool shift = false, alt = false, ctrl = false;
 char inputNoInterrup (){
 	unsigned char buffer_tastiera = inb(BUFFER_TASTIERA);
 	
@@ -66,6 +66,9 @@ char inputNoInterrup (){
 	}
 	if (buffer_tastiera == 0x38){
 		alt = !(alt);
+	}
+	if (buffer_tastiera == 0x1d){
+		ctrl = !(ctrl);
 	}
 
 	for (int contatore_tastiera = 0; contatore_tastiera < sizeof(tastiera) / sizeof(tastiera[0]); contatore_tastiera++){
@@ -101,6 +104,11 @@ void input (char *buffer, char interrup, int sizeof_buffer, char colore){
 		if (char_tastiera == 0x2a || char_tastiera == 0x36){ //shift
 			shift = !(shift);
 		}
+
+		if (char_tastiera == 0x1d){
+			print("<Ctrl>", colore-1);
+		}
+
 		/*if (char_tastiera == 0xaa || char_tastiera == 0xb6){
 			shift = !(shift);
 		}*/

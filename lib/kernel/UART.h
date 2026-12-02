@@ -128,8 +128,11 @@ void terminale_uart_rw (unsigned int com){
 			if (input_uart == 0x01){//ESC
 				return;
 			}
+			if (ctrl){ //CTRL
+				outb(com, 0x1d);
+			}
 			if (input_uart != 0x00){
-				printchar(input_uart, VGA_TEXT_BIANCO_NERO);
+				//printchar(input_uart, VGA_TEXT_BIANCO_NERO);
 				outb(com, input_uart);
 			}
 		}
