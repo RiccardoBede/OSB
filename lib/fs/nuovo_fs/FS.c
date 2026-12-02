@@ -57,11 +57,7 @@ static unsigned long long int settore_BITMAP = 0;*/
 
 
 //prototipi
-<<<<<<< HEAD
 /*void ripara_fs();
-=======
-void ripara_fs();
->>>>>>> b82348f49150617a2cca63e7e587a24f9484564a
 bool disco_inizializzato();
 void crea_bitmap (DISCO_MONTATO);*/
 
@@ -127,8 +123,6 @@ void crea_bitmap (DISCO_MONTATO);*/
 	 *quindi o si fa un accesso unico altrimenti ciclata con while oppure
 	 *ciclo di azzeramento bit dell'array e unica scrittura
 	
-
-<<<<<<< HEAD
 	//print("CREAZIONE BITMAP", VGA_TEXT_BIANCO_NERO);
 	
 	//(!lba48_attivo) ? sizeof_blocchi = (settori_lba32 / SIZEOF_BLOCCO) : sizeof_blocchi = (settori_lba48_u / SIZEOF_BLOCCO);
@@ -136,8 +130,3 @@ void crea_bitmap (DISCO_MONTATO);*/
 	//settore_BITMAP = 1;
 	//scrivi_settore(tipo_disco, settore_BITMAP, , SETTORE_BITMAP);
 }*/
-=======
-	settore_BITMAP = 1;
-	scrivi_settore(tipo_disco, settore_BITMAP, , SETTORE_BITMAP);
-}
->>>>>>> b82348f49150617a2cca63e7e587a24f9484564a
