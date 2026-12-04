@@ -202,7 +202,7 @@ void crea_partizione (DISCO_MONTATO tipo_disco, unsigned long long int settore_i
 	//se è tutto pieno vado a quello dopo o comunque metto che scriva un settore in più la bitmap
 	//e poi metto il numero della partizione logica
 	
-	unsigned char buffer[512];
+	unsigned char buffer[1024];
 	unsigned short int contatore_caratteri_buffer = 0;
 	unsigned short int contatore_zeri_buffer = 0;
 	unsigned short int posizione_primo_zero = 0;
@@ -219,8 +219,8 @@ void crea_partizione (DISCO_MONTATO tipo_disco, unsigned long long int settore_i
 	}*/
 
 	while (contatore_caratteri_buffer < sizeof(buffer)){
-		if (contatore_zeri_buffer == 1){	posizione_primo_zero = contatore_caratteri_buffer;}
 		if (buffer[contatore_caratteri_buffer] == 0x00){
+			if (contatore_zeri_buffer == 0){	posizione_primo_zero = contatore_caratteri_buffer;}	
 			contatore_zeri_buffer++;
 		}else{
 			contatore_zeri_buffer = 0;
@@ -228,21 +228,17 @@ void crea_partizione (DISCO_MONTATO tipo_disco, unsigned long long int settore_i
 		contatore_caratteri_buffer++;
 	}
 
-	printint(posizione_primo_zero, VGA_TEXT_GIALLO_NERO);
-
 	if (contatore_zeri_buffer > sizeof(numero_settore)){
 		buffer[posizione_primo_zero] = INDIRIZZO_PARTIZIONE;
 
 		unsigned_int_to_stringa(settore_inizio, numero_settore, sizeof(numero_settore));
 
 		for (contatore_carattere_settore = 0; contatore_carattere_settore < sizeof(numero_settore) && numero_settore[contatore_carattere_settore] != '\0'; contatore_carattere_settore++){
-			print("L\n", VGA_TEXT_VERDE_NERO);
 			buffer[contatore_carattere_settore + posizione_primo_zero + 1] = numero_settore[contatore_carattere_settore];
 		}
-		buffer[contatore_carattere_settore + posizione_primo_zero + 1] = '\0';
+		//buffer[contatore_carattere_settore + posizione_primo_zero + 1] = '\0';
 
 		scrivi_settore(tipo_disco, settore_BITMAP, buffer, NO_FIRMA);
-		print(buffer, VGA_TEXT_ROSSO_CHIARO_ROSSO);
 	}
 
 }
