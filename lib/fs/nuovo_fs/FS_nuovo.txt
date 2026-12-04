@@ -10,3 +10,12 @@ Primo blocco (SUPERBLOCCO)
 Tabella degli INODE
 	Contiene tipo file/cartella e puntatore alla zona del file/dei file
 
+
+FUNZIONAMENTO FILESYSTEM
+
+Il superblocco bitmap si occupa di tenere bit per bit lo stato di occupazione di ogni blocco, 
+alla fine della lista dei blocchi ci sono la lista delle partizioni logiche con la firma 0xda seguito dal numero del
+settore.
+
+Il creatore della tabella degli inode si basa su una variabile statica a 64bit che contiene l'indirizzo della
+partizione logica su cui stiamo lavorando

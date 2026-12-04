@@ -9,6 +9,8 @@ void ripara_fs();
 bool disco_inizializzato();
 void crea_bitmap (DISCO_MONTATO);
 void crea_partizione (DISCO_MONTATO, unsigned long long int, unsigned long long int, TIPO_PARTIZIONE);
+bool crea_tabella_inode (DISCO_MONTATO);
+void aggiungi_inode (DISCO_MONTATO);
 void INIT_fs (DISCO_MONTATO);
 
 #endif

@@ -36,6 +36,9 @@ struct{
 
 #include "lib/cli/shell.h"
 
+#include "lib/fs/nuovo_fs/FS.h"
+
+
 void main (){
 	clear();
 //	startVGA();
@@ -133,7 +136,14 @@ void main (){
 		//wait(2);
 		if (inputNoInterrup() == 0x01){	break;}
 	}*/
-	
+
+	//TEST PER FILESYSTEM
+	/*
+	crea_bitmap(0x01);
+	crea_partizione(0x01, 100000, 100300, 0xd0);
+	crea_partizione(0x01, 100301, 100500, 0xd0);
+	crea_tabella_inode(0x01);*/
+
 	while (1){
 		char buffer[128];
 		printchar('#', VGA_TEXT_BIANCO_NERO);

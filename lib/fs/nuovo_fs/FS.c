@@ -11,11 +11,23 @@ extern unsigned long long int settori_lba48_u;
 extern bool lba48_attivo;
 
 static unsigned long long int settore_BITMAP = 0;
+static unsigned long long int settore_PARTIZIONE_USO = 0;
 
 typedef enum{
 	PARTIZIONE_NORMALE = 0xd0,
 	INDIRIZZO_PARTIZIONE = 0xda
 }TIPO_PARTIZIONE;
+
+
+typedef enum{
+	INODE_NORMALE = 0xe0
+}TIPO_INODE;
+
+typedef struct{
+	char nomeFile[16];
+	unsigned long long int posizione_relativa_file; //relativa perchè calcolata dalla partizione logica
+	unsigned long long int grandezza_blocchi;
+}CAMPO_INODE;
 
 /*	VALUTARE di fare firme a 32/64 bit per evitare che nell'inserimento dei file vengano inseriti dei blob che possano
  *	far scattare le funzioni con dei falsi positivi
@@ -239,6 +251,43 @@ void crea_partizione (DISCO_MONTATO tipo_disco, unsigned long long int settore_i
 		//buffer[contatore_carattere_settore + posizione_primo_zero + 1] = '\0';
 
 		scrivi_settore(tipo_disco, settore_BITMAP, buffer, NO_FIRMA);
+		return;
+	}
+	//si potrebbe mettere anche una verifica che il blocco successivo sia vuoto e nel caso si amplia la BITMAP
+	print("IMPOSSIBILE CREARE PARTIZIONE SUPERBLOCCO BITMAP PIENO!", VGA_TEXT_ROSSO_CHIARO_ROSSO);
+	return;
+}
+
+//bool perchè faccio la verifica nel while che non ci sia già la firma dell'inode altrienti perdo i file
+bool crea_tabella_inode (DISCO_MONTATO tipo_disco){
+	unsigned char buffer[1024];
+	unsigned short int contatore_caratteri_buffer = 0;
+	unsigned short int contatore_zeri_buffer = 0;
+	unsigned short int posizione_primo_zero = 0;
+
+	leggi_settore(tipo_disco, settore_PARTIZIONE_USO, buffer, sizeof(buffer));
+	
+	while (contatore_caratteri_buffer < sizeof(buffer)){
+		if (buffer[contatore_caratteri_buffer] == INODE_NORMALE){	return false;}
+		if (buffer[contatore_caratteri_buffer] == 0x00){
+			if (contatore_zeri_buffer == 0){	posizione_primo_zero = contatore_caratteri_buffer;}	
+			contatore_zeri_buffer++;
+		}else{
+			contatore_zeri_buffer = 0;
+		}
+		contatore_caratteri_buffer++;
 	}
 
+	//vedere se aggiungere la condizione per verificare che la partizione sia abbastanza grande da tenere i file
+	//che semplicemente si fa prendendo la grandezza dopo la firma della partizione e di quella
+	//fai settore_PARTIZIONE_USO - il numero ricavato e vedi se fare la tabella degli inode o meno
+	if (true){
+		buffer[posizione_primo_zero] = INODE_NORMALE;
+		scrivi_settore(tipo_disco, settore_PARTIZIONE_USO, buffer, NO_FIRMA);
+	}
+}
+
+bool aggiungi_inode (DISCO_MONTATO tipo_disco){
+	//aggiungere la firma una nuova firma da mettere appena dopo la firma 0xe0 della tabella degli inode per indicare
+	//l'inizio del primo campo della tabella, e poi aggiungere tutti i campi del typedef struct
 }

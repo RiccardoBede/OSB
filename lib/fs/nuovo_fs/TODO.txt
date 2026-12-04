@@ -1,0 +1,19 @@
+Mettere la modalità per selezionare la partizione da montare, quindi semplicemente
+leggere dal SUPERBLOCCO BITMAP dopo la firma di fine tutti i valori e fare una lista 
+	part0,
+	part1
+	...
+
+Creare una libreria apposita per la creazione dei file che si colleghi esclusivamente
+a FS.c
+
+Rendere il SUPERBLOCCO BITMAP dopo che ha scritto tutti i bit e la firma di fine, possibile 
+scrivere più di un settore di partizioni (come numero) perchè non essendoci un ciclo iterativo
+che verifica che il settore contiguo dopo settore_BITMAP sia libero la tabella degli inode
+da disco pieno alla fine del nuovo settore scritto dopo la firma di fine.
+
+Creare una funzione per listare tutte le partizioni quindi come scritto sopra leggere le firme delle partizioni
+dopo la firma BITMAP e listarle
+
+Creare una funzione per listare tutti i file quindi in sostanza gli indici della tabella degli inode 
+della partizione selezionata
