@@ -32,7 +32,8 @@ typedef enum{
 	SETTORE_NORMALE = 0xbb,
 	SETTORE_AVVIABILE = 0xaa,
 	SETTORE_INFO = 0xff,
-	SETTORE_BITMAP = 0xbf
+	SETTORE_BITMAP = 0xbf,
+	NO_FIRMA = -1
 }TIPO_SETTORE;
 
 bool scrivi_settore (DISCO_MONTATO tipo_disco, unsigned long long int numero_settore, unsigned char *buffer, TIPO_SETTORE tipo_settore){

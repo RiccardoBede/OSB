@@ -35,7 +35,7 @@ unsigned long long int settore_lba28_libero;
 unsigned long long int settore_lba48_mrb_libero;
 unsigned long long int settore_lba48_lrb_libero;
 
-void crea_bitmap (){
+/*void crea_bitmap (){
 	static unsigned char settore[1024];
 	unsigned int verifica_carattere = 0;
 	
@@ -60,7 +60,7 @@ void crea_bitmap (){
 	}else{
 	
 	}
-}
+}*/
 
 unsigned long long int cerca_file (TIPO_SETTORE tipo_file, char *nome_file){ //ritorna il numero del settore se 0 non trovato 
 	unsigned short sizeof_nome_file = 0;

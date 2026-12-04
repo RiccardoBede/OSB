@@ -6,11 +6,16 @@
 //SIZEOF del settore * 4
 #define SIZEOF_BLOCCO 4
 
-/*extern unsigned long long int settori_lba32;
+extern unsigned long long int settori_lba32;
 extern unsigned long long int settori_lba48_u;
 extern bool lba48_attivo;
 
-static unsigned long long int settore_BITMAP = 0;*/
+static unsigned long long int settore_BITMAP = 0;
+
+typedef enum{
+	PARTIZIONE_NORMALE = 0xd0,
+	INDIRIZZO_PARTIZIONE = 0xda
+}TIPO_PARTIZIONE;
 
 /*	VALUTARE di fare firme a 32/64 bit per evitare che nell'inserimento dei file vengano inseriti dei blob che possano
  *	far scattare le funzioni con dei falsi positivi
@@ -57,12 +62,12 @@ static unsigned long long int settore_BITMAP = 0;*/
 
 
 //prototipi
-/*void ripara_fs();
+void ripara_fs();
 bool disco_inizializzato();
-void crea_bitmap (DISCO_MONTATO);*/
+void crea_BITMAP (DISCO_MONTATO);
 
 //inserire la funzione appena dopo tipo_unita_montata() per passare il DISCO_MONTATO
-/*void INIT_fs (DISCO_MONTATO tipo_disco){
+void INIT_fs (DISCO_MONTATO tipo_disco){
 	print("\nINIT FS", VGA_TEXT_BIANCO_NERO);
 	unsigned long long int cerca_bitmap = 1;
 	unsigned char firma_bitmap[2];
@@ -78,7 +83,7 @@ void crea_bitmap (DISCO_MONTATO);*/
 	}
 	
 	SelezioneComando bitmap_non_trovata[] = {{"Ripara filesystem", VGA_TEXT_VERDE_NERO}, {"Ricrea BITMAP (FORMATTAZIONE DISCO)!", VGA_TEXT_ROSSO_CHIARO_ROSSO}, {"Esci", VGA_TEXT_GIALLO_NERO}};
-	switch (multiInput("Superblocco BITMAP non trovato!", bitmap_non_trovata, (sizeof(bitmap_non_trovata) / sizeof(bitmap_non_trovata[0]), VGA_TEXT_BIANCO_NERO))){
+	switch (multiInput("Superblocco BITMAP non trovato!", bitmap_non_trovata, (sizeof(bitmap_non_trovata) / sizeof(bitmap_non_trovata[0])), VGA_TEXT_BIANCO_NERO)){
 		case 0:
 			clear();
 			print("RIPARAZIONE FILESYSTEM\n", VGA_TEXT_VERDE_NERO);
@@ -98,12 +103,12 @@ void crea_bitmap (DISCO_MONTATO);*/
 	}
 	return;
 }
-*/
 
-/*void crea_bitmap(DISCO_MONTATO tipo_disco){
-	unsigned long long int sizeof_blocchi = 0;
+
+void crea_bitmap (DISCO_MONTATO tipo_disco){
+	unsigned long long int blocchi_totali = 0;
 	
-	 *Per mettere bit a bit da sinistra a destra dentro ad un char devo fare
+	/*Per mettere bit a bit da sinistra a destra dentro ad un char devo fare
 	 *uno shift bit a bit << e la formula è 0x80 che è l'ottavo bit del char 
 	 *e per aggiungere il bit prima quindi quello contiguo più a destra
 	 *		devo fare 0x80 + (0x80 / 2)
@@ -121,12 +126,123 @@ void crea_bitmap (DISCO_MONTATO);*/
 	 *fare tutto in meno accessi al disco possibili
 	 *
 	 *quindi o si fa un accesso unico altrimenti ciclata con while oppure
-	 *ciclo di azzeramento bit dell'array e unica scrittura
+	 *ciclo di azzeramento bit dell'array e unica scrittura*/
 	
-	//print("CREAZIONE BITMAP", VGA_TEXT_BIANCO_NERO);
+	print("CREAZIONE BITMAP\n", VGA_TEXT_BIANCO_NERO);
 	
-	//(!lba48_attivo) ? sizeof_blocchi = (settori_lba32 / SIZEOF_BLOCCO) : sizeof_blocchi = (settori_lba48_u / SIZEOF_BLOCCO);
+	if(!lba48_attivo){
+		blocchi_totali = (settori_lba32 / SIZEOF_BLOCCO);
+	}else{
+		blocchi_totali = (settori_lba48_u / SIZEOF_BLOCCO);
+	}
+	
+	printint(blocchi_totali, VGA_TEXT_BIANCO_NERO);
+	
+	TIPO_SETTORE firma = SETTORE_BITMAP;
+	char blocchi[512];
+	unsigned short int carattere_blocchi = 0;
+	while (carattere_blocchi < sizeof(blocchi)){	
+		blocchi[carattere_blocchi] = 0x00;
+		carattere_blocchi++;
+	}
 
-	//settore_BITMAP = 1;
-	//scrivi_settore(tipo_disco, settore_BITMAP, , SETTORE_BITMAP);
-}*/
+	settore_BITMAP = 1;
+	while (1){	
+		if (settore_BITMAP != 1){
+			firma = NO_FIRMA;
+		}
+		//grandezza totale di scritture dei blocchi è maggiore di ciò che mi rimane da mappare
+		if ((sizeof(blocchi) * 8) > blocchi_totali){
+			blocchi[((sizeof(blocchi) * 8) - ((sizeof(blocchi) * 8) - blocchi_totali)) / 8] = 0xfb;
+			blocchi[((sizeof(blocchi) * 8) - ((sizeof(blocchi) * 8) - blocchi_totali)) / 8 + 1] = 0xfb;
+			blocchi[((sizeof(blocchi) * 8) - ((sizeof(blocchi) * 8) - blocchi_totali)) / 8 + 2] = '\0';
+			scrivi_settore(tipo_disco, settore_BITMAP, blocchi, firma);
+			break;
+		}
+		scrivi_settore(tipo_disco, settore_BITMAP, blocchi, firma);
+		
+		blocchi_totali -= sizeof(blocchi) * 8;
+		settore_BITMAP++;
+	}
+}
+
+void crea_partizione (DISCO_MONTATO tipo_disco, unsigned long long int settore_inizio, unsigned long long int settore_fine, TIPO_PARTIZIONE tipo_partizione){
+	char firma_partizione[32];
+	char numero_settore[32];
+	unsigned short contatore_carattere_settore = 0;
+	
+	firma_partizione[0] = tipo_partizione;
+	firma_partizione[1] = tipo_partizione;
+	unsigned_int_to_stringa(settore_fine, numero_settore, sizeof(numero_settore));
+
+	for (contatore_carattere_settore = 0; contatore_carattere_settore < sizeof(numero_settore) && numero_settore[contatore_carattere_settore] != '\0'; contatore_carattere_settore++){
+		firma_partizione[contatore_carattere_settore+2] = numero_settore[contatore_carattere_settore];
+	}
+	firma_partizione[contatore_carattere_settore+2] = '\0';
+
+	scrivi_settore(tipo_disco, settore_inizio, firma_partizione, NO_FIRMA);
+
+	contatore_carattere_settore = 2;
+	while (contatore_carattere_settore < sizeof(firma_partizione)){
+		firma_partizione[contatore_carattere_settore] = 0x00;
+		numero_settore[contatore_carattere_settore-2] = 0x00;
+		contatore_carattere_settore++;
+	}
+	
+	unsigned_int_to_stringa(settore_inizio, numero_settore, sizeof(numero_settore));
+	for (contatore_carattere_settore = 0; contatore_carattere_settore < sizeof(numero_settore) && numero_settore[contatore_carattere_settore] != '\0'; contatore_carattere_settore++){
+		firma_partizione[contatore_carattere_settore+2] = numero_settore[contatore_carattere_settore];
+	}
+	firma_partizione[contatore_carattere_settore+2] = '\0';
+
+	scrivi_settore(tipo_disco, settore_fine, firma_partizione, NO_FIRMA);
+
+	//scrivere la partizione dentro al superblocco bitmap
+	//devo trovare la dimensione della bitmap (settori_tot / SIZEOF_BLOCCO) poi leggo il settore
+	//se è tutto pieno vado a quello dopo o comunque metto che scriva un settore in più la bitmap
+	//e poi metto il numero della partizione logica
+	
+	unsigned char buffer[512];
+	unsigned short int contatore_caratteri_buffer = 0;
+	unsigned short int contatore_zeri_buffer = 0;
+	unsigned short int posizione_primo_zero = 0;
+	leggi_settore(tipo_disco, settore_BITMAP, buffer, sizeof(buffer));
+
+	//verifica che l'intero settore sia vuoto
+	//ma non mi interessa perchè se sono sicuro che settore_BITMAP sia vuoto alla fine
+	//devo solo vedere se ci sta il numero della partizione e la firma
+	/*while (contatore_caratteri_buffer < sizeof(buffer)){
+		if (buffer[contatore_caratteri_buffer] == 0x00){
+			contatore_zeri_buffer++;
+		}
+		contatore_caratteri_buffer++;
+	}*/
+
+	while (contatore_caratteri_buffer < sizeof(buffer)){
+		if (contatore_zeri_buffer == 1){	posizione_primo_zero = contatore_caratteri_buffer;}
+		if (buffer[contatore_caratteri_buffer] == 0x00){
+			contatore_zeri_buffer++;
+		}else{
+			contatore_zeri_buffer = 0;
+		}
+		contatore_caratteri_buffer++;
+	}
+
+	printint(posizione_primo_zero, VGA_TEXT_GIALLO_NERO);
+
+	if (contatore_zeri_buffer > sizeof(numero_settore)){
+		buffer[posizione_primo_zero] = INDIRIZZO_PARTIZIONE;
+
+		unsigned_int_to_stringa(settore_inizio, numero_settore, sizeof(numero_settore));
+
+		for (contatore_carattere_settore = 0; contatore_carattere_settore < sizeof(numero_settore) && numero_settore[contatore_carattere_settore] != '\0'; contatore_carattere_settore++){
+			print("L\n", VGA_TEXT_VERDE_NERO);
+			buffer[contatore_carattere_settore + posizione_primo_zero + 1] = numero_settore[contatore_carattere_settore];
+		}
+		buffer[contatore_carattere_settore + posizione_primo_zero + 1] = '\0';
+
+		scrivi_settore(tipo_disco, settore_BITMAP, buffer, NO_FIRMA);
+		print(buffer, VGA_TEXT_ROSSO_CHIARO_ROSSO);
+	}
+
+}
