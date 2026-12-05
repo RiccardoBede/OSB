@@ -1,9 +1,9 @@
 #ifndef CONVERSIONI_H
 #define CONVERSIONI_H
 
-unsigned long int stringa_to_int (char *buffer){
+unsigned long long int stringa_to_int (char *buffer){
 	unsigned int contatore_cifre = 0;
-	unsigned long int valore_finale = 0;
+	unsigned long long int valore_finale = 0;
 	while (buffer[contatore_cifre] != '\0'){	contatore_cifre++;}
 	for (unsigned int contatore = 0; contatore < contatore_cifre; contatore++){
 		valore_finale *= 10;

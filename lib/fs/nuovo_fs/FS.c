@@ -2,6 +2,7 @@
 #include "../../io_interrup.h"
 #include "../selettore_unita.h"
 #include "../io_settore.h" 
+#include "FS.h"
 
 //SIZEOF del settore * 4
 #define SIZEOF_BLOCCO 4
@@ -11,23 +12,24 @@ extern unsigned long long int settori_lba48_u;
 extern bool lba48_attivo;
 
 static unsigned long long int settore_BITMAP = 0;
-static unsigned long long int settore_PARTIZIONE_USO = 0;
+static unsigned long long int settore_PARTIZIONE_USO = 100000;
 
-typedef enum{
+/*typedef enum{
 	PARTIZIONE_NORMALE = 0xd0,
 	INDIRIZZO_PARTIZIONE = 0xda
 }TIPO_PARTIZIONE;
 
 
 typedef enum{
-	INODE_NORMALE = 0xe0
-}TIPO_INODE;
+	FIRMA_INODE = 0xe0,
+	ELEMENTO_INODE = 0x1e
+}TIPO_INODE;*/
 
-typedef struct{
+/*typedef struct{
 	char nomeFile[16];
 	unsigned long long int posizione_relativa_file; //relativa perchè calcolata dalla partizione logica
 	unsigned long long int grandezza_blocchi;
-}CAMPO_INODE;
+}CAMPO_INODE __attribute__((packed));*/
 
 /*	VALUTARE di fare firme a 32/64 bit per evitare che nell'inserimento dei file vengano inseriti dei blob che possano
  *	far scattare le funzioni con dei falsi positivi
@@ -268,7 +270,7 @@ bool crea_tabella_inode (DISCO_MONTATO tipo_disco){
 	leggi_settore(tipo_disco, settore_PARTIZIONE_USO, buffer, sizeof(buffer));
 	
 	while (contatore_caratteri_buffer < sizeof(buffer)){
-		if (buffer[contatore_caratteri_buffer] == INODE_NORMALE){	return false;}
+		if (buffer[contatore_caratteri_buffer] == FIRMA_INODE){	return false;}
 		if (buffer[contatore_caratteri_buffer] == 0x00){
 			if (contatore_zeri_buffer == 0){	posizione_primo_zero = contatore_caratteri_buffer;}	
 			contatore_zeri_buffer++;
@@ -282,12 +284,135 @@ bool crea_tabella_inode (DISCO_MONTATO tipo_disco){
 	//che semplicemente si fa prendendo la grandezza dopo la firma della partizione e di quella
 	//fai settore_PARTIZIONE_USO - il numero ricavato e vedi se fare la tabella degli inode o meno
 	if (true){
-		buffer[posizione_primo_zero] = INODE_NORMALE;
+		buffer[posizione_primo_zero] = FIRMA_INODE;
 		scrivi_settore(tipo_disco, settore_PARTIZIONE_USO, buffer, NO_FIRMA);
 	}
 }
 
-bool aggiungi_inode (DISCO_MONTATO tipo_disco){
+//restituisce il primo blocco libero all'interno della partizione in uso
+//di conseguenza i prossimi 4 settori = 1 blocco sono liberi
+//
+//tenere in considerazione di aggiungere +1 a settore_PARTIZIONE_USO per tenere 
+//libero un settore in più per la tabella degli inode
+unsigned long long int blocco_libero (DISCO_MONTATO tipo_disco){
+	unsigned char buffer[1024];
+	unsigned char indirizzo_fine_partizione[32];
+	unsigned short int contatore_indirizzo_partizione_buffer = 0;
+	unsigned short int contatore_indirizzo_partizione = 0;
+	leggi_settore(tipo_disco, settore_PARTIZIONE_USO, buffer, sizeof(buffer));
+
+	//doppia firma quindi prima char_in_stringa() trova la prima e poi +1 verifico che ci sia anche la seconda
+	if (buffer[char_in_stringa(PARTIZIONE_NORMALE, buffer) + 1] == PARTIZIONE_NORMALE){
+		contatore_indirizzo_partizione_buffer = (char_in_stringa(PARTIZIONE_NORMALE, buffer) + 1);
+		while(buffer[contatore_indirizzo_partizione_buffer] != FIRMA_INODE){
+			indirizzo_fine_partizione[contatore_indirizzo_partizione] = buffer[contatore_indirizzo_partizione_buffer];
+			contatore_indirizzo_partizione++;
+			contatore_indirizzo_partizione_buffer++;
+		}
+	}
+	unsigned long long int indirizzo_fine_partizione_int = stringa_to_int(indirizzo_fine_partizione);
+	
+	unsigned short blocchi_vuoti = 0;
+	unsigned long long int blocco_corrente = settore_PARTIZIONE_USO;
+	unsigned short int char_vuoti = 0;
+	unsigned long long int primo_blocco_vuoto = blocco_corrente;
+
+	//riutilizzo buffer per controllare che il settore sia vuoto
+	while (contatore_indirizzo_partizione_buffer < sizeof(buffer)){	
+		buffer[contatore_indirizzo_partizione_buffer] = 0x00;
+		contatore_indirizzo_partizione_buffer++;
+	}
+	
+	while (blocchi_vuoti <= 4){
+		leggi_settore(tipo_disco, blocco_corrente, buffer, sizeof(buffer));
+		while (buffer[char_vuoti] < sizeof(buffer)){
+			if (char_vuoti == sizeof(buffer)){
+				blocchi_vuoti++;
+				blocco_corrente++;
+				break;
+			}
+			if (buffer[char_vuoti] == 0x00){
+				char_vuoti++;
+			}
+			else{	
+				blocco_corrente++;
+				primo_blocco_vuoto = blocco_corrente;
+				break;
+			}
+
+		}
+		if (blocco_corrente > indirizzo_fine_partizione_int){
+			print("IMPOSSIBILE TROVARE BLOCCO LIBERO, PARTIZIONE PIENA!", VGA_TEXT_ROSSO_CHIARO_ROSSO);
+			return 0;
+		}
+	}
+	return primo_blocco_vuoto; 
+}
+
+bool aggiungi_inode (DISCO_MONTATO tipo_disco, CAMPO_INODE campo_inode){
 	//aggiungere la firma una nuova firma da mettere appena dopo la firma 0xe0 della tabella degli inode per indicare
 	//l'inizio del primo campo della tabella, e poi aggiungere tutti i campi del typedef struct
+	
+	unsigned char buffer[1024];
+	unsigned short int contatore_caratteri_buffer = 0;
+	unsigned short int contatore_zeri_buffer = 0;
+	unsigned short int posizione_primo_zero = 0;
+	
+	leggi_settore(tipo_disco, settore_PARTIZIONE_USO, buffer, sizeof(buffer));
+
+	while (contatore_caratteri_buffer < sizeof(buffer)){
+		if (buffer[contatore_caratteri_buffer] == 0x00){
+			if (contatore_zeri_buffer == 0){	posizione_primo_zero = contatore_caratteri_buffer;}	
+			contatore_zeri_buffer++;
+		}else{
+			contatore_zeri_buffer = 0;
+		}
+		contatore_caratteri_buffer++;
+	}
+	
+	//faccio la somma di sizeof dell typedef di CAMPO_INODE perchè non ho abilitato in gcc il falg degli __attribute__
+	if (contatore_zeri_buffer >= (sizeof(campo_inode.nomeFile) + sizeof(campo_inode.posizione_relativa_file) + sizeof(campo_inode.grandezza_blocchi))){
+		unsigned short contatore_caratteri_inode = 0;
+		buffer[posizione_primo_zero] = ELEMENTO_INODE;
+
+		//nomeFile
+		for (contatore_caratteri_inode = 0; contatore_caratteri_inode < sizeof(campo_inode.nomeFile) && campo_inode.nomeFile[contatore_caratteri_inode] != '\0'; contatore_caratteri_inode++){
+			buffer[posizione_primo_zero + contatore_caratteri_inode + 1] = campo_inode.nomeFile[contatore_caratteri_inode];
+		}
+		
+		buffer[posizione_primo_zero + (contatore_caratteri_inode++) + 1] = SEPARATORE_ELEMENTO_INODE;
+
+		//posizione_relativa_file
+		unsigned char posizione_relativa[32];
+		unsigned short contatore_posizione_relativa = 0;
+
+		unsigned long long int blocco_libero_file = blocco_libero(tipo_disco);
+		if (blocco_libero_file == 0){
+			print("IMPOSSIBILE INSERIRE CAMPO INODE NELLA PARTIZIONE!", VGA_TEXT_ROSSO_CHIARO_ROSSO);
+			return false;
+		}
+		unsigned_int_to_stringa((settore_PARTIZIONE_USO + (blocco_libero_file - settore_PARTIZIONE_USO)), posizione_relativa, sizeof(posizione_relativa));
+
+		for (contatore_caratteri_inode; contatore_caratteri_inode < sizeof(buffer) && posizione_relativa[contatore_posizione_relativa] != '\0'; contatore_caratteri_inode++){
+			buffer[posizione_primo_zero + contatore_caratteri_inode + 1] = posizione_relativa[contatore_posizione_relativa];
+			contatore_posizione_relativa++;
+		}
+
+		//grandezza_blocchi (per adesso non funziona)
+		unsigned char grandezza_blocchi[1];
+		unsigned short contatore_grandezza_blocchi = 0;
+		unsigned_int_to_stringa(SIZEOF_BLOCCO, grandezza_blocchi, sizeof(grandezza_blocchi));
+
+		for (contatore_caratteri_inode; contatore_caratteri_inode < sizeof(buffer) && grandezza_blocchi[contatore_grandezza_blocchi] != '\0'; contatore_caratteri_inode++){
+			buffer[posizione_primo_zero + contatore_caratteri_inode + 1] = grandezza_blocchi[contatore_grandezza_blocchi];
+			contatore_grandezza_blocchi++;
+		}
+		buffer[posizione_primo_zero + contatore_caratteri_inode + 1] = '\0';
+		scrivi_settore(tipo_disco, settore_PARTIZIONE_USO, buffer, NO_FIRMA);
+		printint(settore_PARTIZIONE_USO, VGA_TEXT_BIANCO_NERO);
+		return true;
+	}
+	
+	print("IMPOSSIBILE INSERIRE CAMPO INODE NELLA PARTIZIONE!", VGA_TEXT_ROSSO_CHIARO_ROSSO);
+	return false;
 }
